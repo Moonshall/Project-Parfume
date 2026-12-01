@@ -1089,7 +1089,7 @@ tbody tr:nth-child(4) { animation-delay: 105ms; }
   row-gap: 14px;
   filter: drop-shadow(0 26px 52px rgba(48,39,24,.12));
 }
-.login-decoration { display: none; }
+.login-character, .login-decoration { display: none; }
 .login-panel {
   padding: clamp(28px, 4.5vw, 52px);
   border: 1px solid var(--line);
@@ -1333,32 +1333,196 @@ tbody tr:nth-child(4) { animation-delay: 105ms; }
   50% { transform: scale(.88); opacity: .58; }
 }
 @keyframes login-decoration-float {
-  0%, 100% { transform: translateY(-50%); }
-  50% { transform: translateY(calc(-50% - 11px)); }
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, -10px, 0); }
+}
+@keyframes login-aura-breathe {
+  0%, 100% { opacity: .82; transform: scale(.98); }
+  50% { opacity: 1; transform: scale(1.04); }
+}
+@keyframes login-rays-shimmer {
+  0%, 100% { opacity: .68; transform: translate3d(0, 0, 0) scale(1); }
+  50% { opacity: .95; transform: translate3d(0, -5px, 0) scale(1.03); }
+}
+@keyframes login-particle-drift {
+  0%, 100% { opacity: .25; transform: translate3d(0, 5px, 0) scale(.9); }
+  50% { opacity: .8; transform: translate3d(5px, -12px, 0) scale(1.08); }
 }
 
 /* Responsive Breakpoints (Desktop -> Tablet -> Mobile) */
-@media (min-width: 1300px) {
-  .login-decoration {
-    --login-decoration-size: clamp(120px, calc(50vw - 514px), 240px);
+@media (min-width: 1240px) {
+  .login-character {
+    --char-width: clamp(146px, calc(50vw - 494px), 300px);
     position: fixed;
     z-index: 0;
     top: 50%;
+    display: grid;
+    place-items: center;
+    width: var(--char-width);
+    transform: translateY(-50%);
+    pointer-events: none;
+    isolation: isolate;
+  }
+  .login-character-left { right: calc(50% + 490px); }
+  .login-character-right {
+    --char-width: clamp(152px, calc(50vw - 490px), 332px);
+    left: calc(50% + 490px);
+  }
+
+  .login-character-aura {
+    position: absolute;
+    z-index: 0;
+    inset: -28% -36% -12%;
+    border-radius: 44% 56% 52% 48% / 38% 46% 54% 62%;
+    filter: blur(34px);
+    animation: login-aura-breathe 10s ease-in-out infinite;
+  }
+  .login-character-left .login-character-aura {
+    background:
+      radial-gradient(ellipse 74% 68% at 50% 42%, rgba(255, 253, 248, .78) 0%, rgba(222, 207, 168, .54) 36%, rgba(235, 228, 214, .46) 58%, transparent 82%),
+      radial-gradient(ellipse 68% 58% at 44% 66%, rgba(159, 180, 151, .28) 0%, rgba(167, 124, 67, .14) 46%, transparent 78%);
+  }
+  .login-character-right .login-character-aura {
+    animation-delay: -5s;
+    background:
+      radial-gradient(ellipse 74% 68% at 50% 42%, rgba(255, 253, 248, .72) 0%, rgba(159, 180, 151, .34) 36%, rgba(222, 207, 168, .44) 58%, transparent 82%),
+      radial-gradient(ellipse 68% 58% at 56% 66%, rgba(235, 228, 214, .48) 0%, rgba(167, 124, 67, .14) 46%, transparent 78%);
+  }
+
+  .login-character-rays {
+    position: absolute;
+    z-index: 1;
+    inset: -32% -28% -8%;
+    filter: blur(18px);
+    -webkit-mask-image: radial-gradient(ellipse 68% 66% at 50% 44%, #000 8%, rgba(0, 0, 0, .55) 48%, transparent 78%);
+    mask-image: radial-gradient(ellipse 68% 66% at 50% 44%, #000 8%, rgba(0, 0, 0, .55) 48%, transparent 78%);
+    animation: login-rays-shimmer 12s ease-in-out infinite;
+  }
+  .login-character-left .login-character-rays {
+    background:
+      linear-gradient(140deg, transparent 16%, rgba(255, 253, 248, .66) 29%, rgba(222, 207, 168, .38) 38%, transparent 50%),
+      linear-gradient(146deg, transparent 46%, rgba(159, 180, 151, .26) 57%, rgba(235, 228, 214, .4) 65%, transparent 76%),
+      linear-gradient(134deg, transparent 58%, rgba(213, 182, 120, .24) 70%, transparent 84%);
+  }
+  .login-character-right .login-character-rays {
+    animation-delay: -6s;
+    background:
+      linear-gradient(220deg, transparent 16%, rgba(255, 253, 248, .64) 29%, rgba(159, 180, 151, .28) 38%, transparent 50%),
+      linear-gradient(214deg, transparent 46%, rgba(222, 207, 168, .36) 57%, rgba(235, 228, 214, .38) 65%, transparent 76%),
+      linear-gradient(226deg, transparent 58%, rgba(213, 182, 120, .22) 70%, transparent 84%);
+  }
+
+  .login-character-particles {
+    position: absolute;
+    z-index: 1;
+    inset: -16% -18% -6%;
+  }
+  .login-character-particles span {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(.5px);
+    animation: login-particle-drift 10s ease-in-out infinite;
+  }
+  .login-character-particles span:nth-child(1) {
+    top: 12%;
+    left: 16%;
+    width: 5px;
+    height: 5px;
+    background: rgba(213, 182, 120, .72);
+    box-shadow: 0 0 10px rgba(213, 182, 120, .48);
+    animation-duration: 9.5s;
+  }
+  .login-character-particles span:nth-child(2) {
+    top: 26%;
+    right: 12%;
+    width: 4px;
+    height: 4px;
+    background: rgba(130, 155, 124, .62);
+    box-shadow: 0 0 8px rgba(159, 180, 151, .45);
+    animation-duration: 11.5s;
+    animation-delay: -2.5s;
+  }
+  .login-character-particles span:nth-child(3) {
+    top: 48%;
+    left: 8%;
+    width: 4px;
+    height: 4px;
+    background: rgba(255, 253, 248, .9);
+    box-shadow: 0 0 10px rgba(222, 207, 168, .55);
+    animation-duration: 10.5s;
+    animation-delay: -5s;
+  }
+  .login-character-particles span:nth-child(4) {
+    top: 64%;
+    right: 14%;
+    width: 5px;
+    height: 5px;
+    background: rgba(167, 124, 67, .46);
+    box-shadow: 0 0 10px rgba(213, 182, 120, .42);
+    animation-duration: 12.5s;
+    animation-delay: -7s;
+  }
+  .login-character-particles span:nth-child(5) {
+    top: 36%;
+    left: 74%;
+    width: 3px;
+    height: 3px;
+    background: rgba(255, 253, 248, .85);
+    box-shadow: 0 0 8px rgba(159, 180, 151, .45);
+    animation-duration: 13.5s;
+    animation-delay: -9s;
+  }
+  .login-character-right .login-character-particles span:nth-child(1) {
+    top: 15%;
+    left: auto;
+    right: 16%;
+    animation-delay: -3s;
+  }
+  .login-character-right .login-character-particles span:nth-child(2) {
+    top: 30%;
+    right: auto;
+    left: 12%;
+    animation-delay: -6s;
+  }
+  .login-character-right .login-character-particles span:nth-child(3) {
+    top: 50%;
+    left: auto;
+    right: 10%;
+    animation-delay: -1.5s;
+  }
+  .login-character-right .login-character-particles span:nth-child(4) {
+    top: 66%;
+    right: auto;
+    left: 16%;
+    animation-delay: -8s;
+  }
+  .login-character-right .login-character-particles span:nth-child(5) {
+    top: 38%;
+    left: 22%;
+    animation-delay: -4.5s;
+  }
+
+  .login-decoration {
+    position: relative;
+    z-index: 2;
     display: block;
-    width: var(--login-decoration-size);
-    max-height: 60vh;
+    width: 100%;
+    height: auto;
+    max-height: 75vh;
     object-fit: contain;
-    filter: drop-shadow(0 14px 20px rgba(48,39,24,.16));
-    animation: login-decoration-float 7s ease-in-out infinite;
+    filter: drop-shadow(0 18px 28px rgba(48, 39, 24, .14));
+    -webkit-mask-image:
+      linear-gradient(to bottom, #000 0%, #000 58%, rgba(0, 0, 0, .74) 76%, transparent 98%),
+      linear-gradient(to right, transparent 0%, rgba(0, 0, 0, .88) 7%, #000 18%, #000 82%, rgba(0, 0, 0, .88) 93%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image:
+      linear-gradient(to bottom, #000 0%, #000 58%, rgba(0, 0, 0, .74) 76%, transparent 98%),
+      linear-gradient(to right, transparent 0%, rgba(0, 0, 0, .88) 7%, #000 18%, #000 82%, rgba(0, 0, 0, .88) 93%, transparent 100%);
+    mask-composite: intersect;
+    animation: login-decoration-float 7.5s ease-in-out infinite;
     pointer-events: none;
   }
-  .login-decoration-left { left: calc(50% - 514px - var(--login-decoration-size)); }
-  .login-decoration-right {
-    --login-decoration-size: min(280px, calc(50vw - 514px));
-    right: calc(50% - 514px - var(--login-decoration-size));
-    width: var(--login-decoration-size);
-    animation-delay: -3.5s;
-  }
+  .login-decoration-right { animation-delay: -3.75s; }
 }
 
 @media (max-width: 1180px) {
@@ -1679,6 +1843,7 @@ tbody tr:nth-child(4) { animation-delay: 105ms; }
     transition-duration: .01ms !important;
   }
   .showcase-vial, .showcase-vial-shadow, .login-decoration,
+  .login-character-aura, .login-character-rays, .login-character-particles span,
   .page-header, .page-body > *, .catalog-main > *, .login-panel, .login-showcase,
   .login-brand, .login-heading, .login-form, .login-notice, .login-form > .form-group,
   .login-form > .login-submit, .stat-card, .product-card, .cart-line, .modal-overlay, .modal, .toast,
