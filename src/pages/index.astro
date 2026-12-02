@@ -88,17 +88,20 @@ import '../styles/global.css';
     </main>
 
     <script>
-      import { getHomeForRole, getSession, signIn } from '../lib/auth.js';
+      import { getHomeForRole, getLoginAttemptState, getSession, signIn } from '../lib/auth.js';
 
       const currentSession = getSession();
       if (currentSession) window.location.replace(getHomeForRole(currentSession.role));
 
       const form = document.getElementById('login-form') as HTMLFormElement;
       const error = document.getElementById('login-error') as HTMLElement;
+      const username = document.getElementById('username') as HTMLInputElement;
       const password = document.getElementById('password') as HTMLInputElement;
       const passwordToggle = document.getElementById('password-toggle') as HTMLButtonElement;
       const submitButton = document.getElementById('login-submit') as HTMLButtonElement;
+      const loginPage = document.body;
       const defaultSubmitLabel = submitButton.textContent ?? 'Masuk ke FAMELLO';
+      let cooldownInterval = 0;
 
       passwordToggle.addEventListener('click', () => {
         const reveal = password.type === 'password';
@@ -114,6 +117,68 @@ import '../styles/global.css';
         submitButton.textContent = defaultSubmitLabel;
       }
 
+      function showCooldown(cooldownUntil: number) {
+        window.clearInterval(cooldownInterval);
+
+        const updateCountdown = () => {
+          const remaining = Math.max(0, cooldownUntil - Date.now());
+          if (!remaining) {
+            window.clearInterval(cooldownInterval);
+            getLoginAttemptState();
+            error.hidden = true;
+            username.disabled = false;
+            password.disabled = false;
+            resetSubmitState();
+            return;
+          }
+
+          const minutes = Math.floor(remaining / 60000);
+          const seconds = Math.ceil((remaining % 60000) / 1000);
+          const formattedTime = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+          error.textContent = `Terlalu banyak percobaan. Coba lagi dalam ${formattedTime}.`;
+          error.hidden = false;
+          username.disabled = true;
+          password.disabled = true;
+          submitButton.disabled = true;
+          submitButton.textContent = 'Tunggu sebelum mencoba lagi';
+        };
+
+        updateCountdown();
+        cooldownInterval = window.setInterval(updateCountdown, 1000);
+      }
+
+      function navigateAfterSuccess(role: string) {
+        const destination = getHomeForRole(role);
+        submitButton.textContent = 'Berhasil! Menyiapkan halaman...';
+
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          window.location.assign(destination);
+          return;
+        }
+
+        let didNavigate = false;
+        const navigate = () => {
+          if (didNavigate) return;
+          didNavigate = true;
+          window.location.assign(destination);
+        };
+        loginPage.addEventListener('animationend', event => {
+          if (event.target === loginPage) navigate();
+        }, { once: true });
+        loginPage.classList.add('is-crumpling');
+        window.setTimeout(navigate, 1400);
+      }
+
+      try {
+        const attemptState = getLoginAttemptState();
+        if (attemptState.cooldownUntil > Date.now()) showCooldown(attemptState.cooldownUntil);
+      } catch (loginError) {
+        error.textContent = loginError instanceof Error
+          ? `Login gagal: ${loginError.message}`
+          : 'Login gagal. Periksa pengaturan penyimpanan browser.';
+        error.hidden = false;
+      }
+
       form.addEventListener('submit', event => {
         event.preventDefault();
         const formData = new FormData(form);
@@ -127,13 +192,18 @@ import '../styles/global.css';
           try {
             const role = signIn(username, enteredPassword);
             if (!role) {
-              error.textContent = 'Nama pengguna atau kata sandi tidak sesuai.';
-              error.hidden = false;
-              password.focus();
-              resetSubmitState();
+              const attemptState = getLoginAttemptState();
+              if (attemptState.cooldownUntil > Date.now()) {
+                showCooldown(attemptState.cooldownUntil);
+              } else {
+                error.textContent = `Nama pengguna atau kata sandi tidak sesuai. Sisa ${attemptState.attemptsRemaining} percobaan.`;
+                error.hidden = false;
+                password.focus();
+                resetSubmitState();
+              }
               return;
             }
-            window.location.assign(getHomeForRole(role));
+            navigateAfterSuccess(role);
           } catch (loginError) {
             error.textContent = loginError instanceof Error
               ? `Login gagal: ${loginError.message}`
