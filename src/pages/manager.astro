@@ -62,6 +62,34 @@ import MainLayout from '../layouts/MainLayout.astro';
       <p class="tax-feedback" id="tax-feedback" role="status" aria-live="polite"></p>
     </section>
 
+    <section class="card card-pad manager-cashier-accounts" aria-labelledby="cashier-accounts-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="cashier-accounts-title">Akun kasir</h2>
+          <p>Akun disimpan di browser ini. Kata sandi tidak ditampilkan dalam daftar.</p>
+        </div>
+      </div>
+      <form class="cashier-account-form" id="cashier-account-form">
+        <div class="form-group">
+          <label for="cashier-username">Username</label>
+          <input class="form-control" id="cashier-username" name="username" type="text" minlength="3" maxlength="30" pattern="[A-Za-z0-9._-]{3,30}" autocomplete="off" required />
+        </div>
+        <div class="form-group">
+          <label for="cashier-password">Kata sandi</label>
+          <input class="form-control" id="cashier-password" name="password" type="password" minlength="4" autocomplete="new-password" required />
+        </div>
+        <button class="btn btn-primary" type="submit">Tambah akun</button>
+      </form>
+      <p class="tax-feedback" id="cashier-account-feedback" role="status" aria-live="polite"></p>
+      <p class="state-message" id="cashier-accounts-empty" hidden>Belum ada akun kasir.</p>
+      <div class="table-wrap" id="cashier-accounts-wrap" hidden>
+        <table>
+          <thead><tr><th scope="col">Username</th><th scope="col">Dibuat</th><th scope="col">Jenis akun</th></tr></thead>
+          <tbody id="cashier-accounts-list"></tbody>
+        </table>
+      </div>
+    </section>
+
     <section class="manager-actions" aria-label="Halaman pengelolaan">
       <a class="btn btn-secondary" href="/produk">Harga & stok</a>
       <a class="btn btn-secondary" href="/member">Daftar member</a>
@@ -118,15 +146,35 @@ import MainLayout from '../layouts/MainLayout.astro';
     getMembers, getMemberDiscountRate, getProducts, getSettings, getTransactions,
     getTodayStats, getMonthlyRevenue, initStore, saveTaxRate
   } from '../lib/store.js';
+  import { createCashierAccount, getCashierAccounts } from '../lib/auth.js';
   import { categoryLabels, escapeHtml, formatCurrency, formatDate, formatDateTime, paymentMethodLabels } from '../lib/utils.js';
 
-  const errorEl = document.getElementById('manager-error');
-  const recentLoading = document.getElementById('manager-recent-loading');
-  const stockLoading = document.getElementById('manager-stock-loading');
-  const taxForm = document.getElementById('tax-form');
-  const taxFeedback = document.getElementById('tax-feedback');
+  const errorEl = document.getElementById('manager-error') as HTMLElement;
+  const recentLoading = document.getElementById('manager-recent-loading') as HTMLElement;
+  const stockLoading = document.getElementById('manager-stock-loading') as HTMLElement;
+  const taxForm = document.getElementById('tax-form') as HTMLFormElement;
+  const taxFeedback = document.getElementById('tax-feedback') as HTMLElement;
+  const taxRateInput = document.getElementById('tax-rate') as HTMLInputElement;
+  const cashierAccountForm = document.getElementById('cashier-account-form') as HTMLFormElement;
+  const cashierAccountFeedback = document.getElementById('cashier-account-feedback') as HTMLElement;
+  const cashierAccountsWrap = document.getElementById('cashier-accounts-wrap') as HTMLElement;
+  const cashierAccountsEmpty = document.getElementById('cashier-accounts-empty') as HTMLElement;
+  const cashierAccountsList = document.getElementById('cashier-accounts-list') as HTMLElement;
 
-  function showError(error) {
+  function renderCashierAccounts() {
+    const accounts = getCashierAccounts();
+    cashierAccountsWrap.hidden = accounts.length === 0;
+    cashierAccountsEmpty.hidden = accounts.length !== 0;
+    cashierAccountsList.innerHTML = accounts.map(account => `
+      <tr>
+        <td data-label="Username">${escapeHtml(account.username)}</td>
+        <td data-label="Dibuat">${account.createdAt ? escapeHtml(formatDateTime(account.createdAt)) : 'Akun bawaan'}</td>
+        <td data-label="Jenis akun">${account.isDefault ? 'Bawaan' : 'Kasir'}</td>
+      </tr>
+    `).join('');
+  }
+
+  function showError(error: unknown) {
     errorEl.hidden = false;
     errorEl.textContent = error instanceof Error ? error.message : 'Data manager tidak dapat dimuat. Coba muat ulang halaman.';
     recentLoading.hidden = true;
@@ -140,18 +188,19 @@ import MainLayout from '../layouts/MainLayout.astro';
     const members = getMembers();
     const settings = getSettings();
     const stats = getTodayStats();
-    const stockCount = products.reduce((sum, product) => sum + product.stock, 0);
+    const stockCount = products.reduce((sum: number, product: any) => sum + product.stock, 0);
 
-    document.getElementById('manager-date').textContent = formatDate(new Date().toISOString());
-    document.getElementById('manager-sales-today').textContent = formatCurrency(stats.totalSales);
-    document.getElementById('manager-sales-month').textContent = formatCurrency(getMonthlyRevenue());
-    document.getElementById('manager-transaction-count').textContent = String(stats.transactionCount);
-    document.getElementById('manager-stock-count').textContent = String(stockCount);
-    document.getElementById('manager-member-count').textContent = String(members.length);
-    document.getElementById('tax-rate').value = String(settings.taxRate);
+    renderCashierAccounts();
+    document.getElementById('manager-date')!.textContent = formatDate(new Date().toISOString());
+    document.getElementById('manager-sales-today')!.textContent = formatCurrency(stats.totalSales);
+    document.getElementById('manager-sales-month')!.textContent = formatCurrency(getMonthlyRevenue());
+    document.getElementById('manager-transaction-count')!.textContent = String(stats.transactionCount);
+    document.getElementById('manager-stock-count')!.textContent = String(stockCount);
+    document.getElementById('manager-member-count')!.textContent = String(members.length);
+    taxRateInput.value = String(settings.taxRate);
 
     recentLoading.hidden = true;
-    const recentContainer = document.getElementById('manager-recent-transactions');
+    const recentContainer = document.getElementById('manager-recent-transactions') as HTMLElement;
     const recentTransactions = transactions.slice(0, 5);
     if (recentTransactions.length === 0) {
       recentContainer.innerHTML = `
@@ -161,11 +210,11 @@ import MainLayout from '../layouts/MainLayout.astro';
           <a class="btn btn-secondary" href="/kasir">Buka kasir</a>
         </div>`;
     } else {
-      recentContainer.innerHTML = recentTransactions.map(transaction => `
+      recentContainer.innerHTML = recentTransactions.map((transaction: any) => `
         <div class="list-row">
           <div class="list-primary">
             <strong>${escapeHtml(transaction.id)}</strong>
-            <small>${escapeHtml(formatDateTime(transaction.date))} · ${escapeHtml(paymentMethodLabels[transaction.paymentMethod] || transaction.paymentMethod)}</small>
+            <small>${escapeHtml(formatDateTime(transaction.date))} · ${escapeHtml((paymentMethodLabels as Record<string, string>)[transaction.paymentMethod] || transaction.paymentMethod)}</small>
           </div>
           <div class="list-trailing"><strong>${formatCurrency(transaction.total)}</strong></div>
         </div>
@@ -173,8 +222,8 @@ import MainLayout from '../layouts/MainLayout.astro';
     }
 
     stockLoading.hidden = true;
-    const stockContainer = document.getElementById('manager-low-stock');
-    const lowStockProducts = products.filter(product => product.stock <= 5).sort((a, b) => a.stock - b.stock).slice(0, 6);
+    const stockContainer = document.getElementById('manager-low-stock') as HTMLElement;
+    const lowStockProducts = products.filter((product: any) => product.stock <= 5).sort((a: any, b: any) => a.stock - b.stock).slice(0, 6);
     if (lowStockProducts.length === 0) {
       stockContainer.innerHTML = `
         <div class="empty-state">
@@ -182,24 +231,24 @@ import MainLayout from '../layouts/MainLayout.astro';
           <p>Tidak ada produk yang perlu diisi ulang.</p>
         </div>`;
     } else {
-      stockContainer.innerHTML = lowStockProducts.map(product => `
+      stockContainer.innerHTML = lowStockProducts.map((product: any) => `
         <div class="list-row">
           <div class="list-primary">
             <strong>${escapeHtml(product.name)}</strong>
-            <small>${escapeHtml(product.size)} · ${escapeHtml(categoryLabels[product.category] || product.category)}</small>
+            <small>${escapeHtml(product.size)} · ${escapeHtml((categoryLabels as Record<string, string>)[product.category] || product.category)}</small>
           </div>
           <span class="stock-level ${product.stock === 0 ? 'out' : 'low'}">${product.stock === 0 ? 'Habis' : `Sisa ${product.stock}`}</span>
         </div>
       `).join('');
     }
 
-    const membersWrap = document.getElementById('manager-members-wrap');
-    const membersEmpty = document.getElementById('manager-members-empty');
-    const membersList = document.getElementById('manager-members-list');
-    const topMembers = members.slice().sort((a, b) => b.completedPurchases - a.completedPurchases).slice(0, 5);
+    const membersWrap = document.getElementById('manager-members-wrap') as HTMLElement;
+    const membersEmpty = document.getElementById('manager-members-empty') as HTMLElement;
+    const membersList = document.getElementById('manager-members-list') as HTMLElement;
+    const topMembers = members.slice().sort((a: any, b: any) => b.completedPurchases - a.completedPurchases).slice(0, 5);
     membersWrap.hidden = topMembers.length === 0;
     membersEmpty.hidden = topMembers.length !== 0;
-    membersList.innerHTML = topMembers.map(member => `
+    membersList.innerHTML = topMembers.map((member: any) => `
       <tr>
         <td data-label="Nama">${escapeHtml(member.name)}</td>
         <td data-label="Transaksi">${member.completedPurchases}</td>
@@ -213,13 +262,31 @@ import MainLayout from '../layouts/MainLayout.astro';
   taxForm.addEventListener('submit', event => {
     event.preventDefault();
     try {
-      const settings = saveTaxRate(document.getElementById('tax-rate').value);
-      document.getElementById('tax-rate').value = String(settings.taxRate);
+      const settings = saveTaxRate(taxRateInput.value);
+      taxRateInput.value = String(settings.taxRate);
       taxFeedback.textContent = `Tarif PPN ${settings.taxRate.toLocaleString('id-ID')}% tersimpan.`;
       taxFeedback.classList.remove('error');
     } catch (error) {
       taxFeedback.textContent = error instanceof Error ? error.message : 'Tarif pajak tidak dapat disimpan.';
       taxFeedback.classList.add('error');
+    }
+  });
+
+  cashierAccountForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const formData = new FormData(cashierAccountForm);
+    try {
+      const account = createCashierAccount(
+        String(formData.get('username') || ''),
+        String(formData.get('password') || '')
+      );
+      cashierAccountForm.reset();
+      renderCashierAccounts();
+      cashierAccountFeedback.textContent = `Akun kasir "${account.username}" berhasil dibuat.`;
+      cashierAccountFeedback.classList.remove('error');
+    } catch (error) {
+      cashierAccountFeedback.textContent = error instanceof Error ? error.message : 'Akun kasir tidak dapat dibuat.';
+      cashierAccountFeedback.classList.add('error');
     }
   });
 </script>
